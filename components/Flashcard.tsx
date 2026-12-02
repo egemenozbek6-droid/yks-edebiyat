@@ -32,7 +32,7 @@ type Props = {
   onTekrar: () => void;
 };
 
-const ESIK = 110;
+const ESIK = 80; // Samsung dokunmatiğinde daha rahat kaydırma
 
 export default function Flashcard({
   item,
@@ -55,6 +55,8 @@ export default function Flashcard({
   });
   const hareket = useRef(0);
   const baslangic = useRef(0);
+  const dxRef = useRef(0);
+  const pointerIdRef = useRef<number | null>(null);
   const tamamlandiRef = useRef(false);
 
   const intro = introAktif;
@@ -62,7 +64,10 @@ export default function Flashcard({
   useEffect(() => {
     setCevrildi(false);
     setDx(0);
+    dxRef.current = 0;
+    pointerIdRef.current = null;
     setUcus(null);
+    tamamlandiRef.current = false;
     setHafiza(kartHafizaGetir(String(item.id)));
   }, [item.id]);
 
@@ -94,25 +99,46 @@ export default function Flashcard({
 
   const basla = (e: React.PointerEvent) => {
     if (ucus || intro) return;
+    // Sadece bir parmak; Samsung'da çoklu touch kaydırmayı bozmasın
+    if (pointerIdRef.current !== null && pointerIdRef.current !== e.pointerId) return;
+    pointerIdRef.current = e.pointerId;
     baslangic.current = e.clientX;
     hareket.current = 0;
+    dxRef.current = 0;
     setSurukleniyor(true);
-    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+    // currentTarget: çocuk öğelere capture kaçmasın
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    } catch {
+      /* ignore */
+    }
   };
 
   const suruklu = (e: React.PointerEvent) => {
     if (!surukleniyor || ucus || intro) return;
+    if (pointerIdRef.current !== null && e.pointerId !== pointerIdRef.current) return;
     const fark = e.clientX - baslangic.current;
     hareket.current = Math.max(hareket.current, Math.abs(fark));
+    dxRef.current = fark;
     setDx(fark);
+    // Yatay kaydırmada sayfa scroll'unu engelle (Samsung/Chrome)
+    if (Math.abs(fark) > 6) {
+      e.preventDefault();
+    }
   };
 
-  const bitir = () => {
+  const bitir = (e?: React.PointerEvent) => {
     if (!surukleniyor || ucus || intro) return;
+    if (e && pointerIdRef.current !== null && e.pointerId !== pointerIdRef.current) return;
+    const sonDx = dxRef.current;
     setSurukleniyor(false);
-    if (dx > ESIK) tamamla("sag");
-    else if (dx < -ESIK) tamamla("sol");
-    else setDx(0);
+    pointerIdRef.current = null;
+    if (sonDx > ESIK) tamamla("sag");
+    else if (sonDx < -ESIK) tamamla("sol");
+    else {
+      dxRef.current = 0;
+      setDx(0);
+    }
   };
 
   const cevir = () => {
@@ -163,7 +189,10 @@ export default function Flashcard({
             transform: intro ? undefined : `translateX(${dx}px) rotate(${donus}deg)`,
             opacity: ucus ? 0 : 1,
             transitionProperty: surukleniyor || intro ? "none" : "transform, opacity",
-            touchAction: "pan-y",
+            // none: Samsung yatay swipe'ı tarayıcıya kaptırmasın
+            touchAction: "none",
+            WebkitUserSelect: "none",
+            userSelect: "none",
           }}
         >
           <div
