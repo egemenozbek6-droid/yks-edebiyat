@@ -140,7 +140,7 @@ export default function DueloModulu({
   const toplamDogruRef = useRef(0);
   const toplamMatchScoreRef = useRef(0);
   const [gorevler, setGorevler] = useState<GunlukGorevState | null>(null);
-  const [gorevAcik, setGorevAcik] = useState(false);
+  const [gorevAcik, setGorevAcik] = useState(true);
   const [kariyerAcik, setKariyerAcik] = useState(false);
   // Günlük görev ödülü alındığında Toplam EP kutusunda +EP hissi
   const [odulToast, setOdulToast] = useState<number | null>(null);
@@ -988,7 +988,7 @@ export default function DueloModulu({
                     {avatarEmoji(kullanici.avatar)}
                   </div>
                   {istatistik && istatistik.seri >= 2 && (
-                    <div className="absolute -bottom-1 -right-1 flex items-center gap-0.5 rounded-full bg-orange-500 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-md">
+                    <div className="absolute -bottom-1 -right-1 flex items-center gap-0.5 rounded-full bg-orange-500 px-1.5 py-0.5 text-xs font-bold text-white shadow-md">
                       <Flame className="h-2.5 w-2.5" /> {istatistik.seri}
                     </div>
                   )}
@@ -998,11 +998,11 @@ export default function DueloModulu({
                     <p className="truncate font-serif text-sm font-bold text-card-foreground">
                       {kullanici.kullaniciAdi}
                     </p>
-                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-duello/15 text-[11px] ring-1 ring-duello/20">
+                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-duello/15 text-xs ring-1 ring-duello/20">
                       {simdikiRank.ikon}
                     </span>
                   </div>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {istatistik?.macSayisi ?? 0} maç tamamlandı
                   </p>
                 </div>
@@ -1031,7 +1031,7 @@ export default function DueloModulu({
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <span className="text-xs font-bold text-muted-foreground">{rp} EP</span>
-                  <span className="rounded-md bg-duello/15 px-2 py-0.5 text-[10px] font-bold text-duello ring-1 ring-duello/20">
+                  <span className="rounded-md bg-duello/15 px-2 py-0.5 text-xs font-bold text-duello ring-1 ring-duello/20">
                     Kariyer ›
                   </span>
                 </div>
@@ -1048,14 +1048,14 @@ export default function DueloModulu({
                 />
               </div>
               {hedefRank ? (
-                <div className="mt-1 flex items-center justify-between text-[10px] text-muted-foreground">
+                <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
                   <span>%{rankProgress} tamamlandı</span>
                   <span>
                     {hedefRank.ad}&apos;a {hedefeKalan} EP
                   </span>
                 </div>
               ) : (
-                <p className="mt-1.5 text-center text-[10px] font-semibold text-amber-400">
+                <p className="mt-1.5 text-center text-xs font-semibold text-amber-400">
                   👑 Zirvedesin · Maksimum Rütbe
                 </p>
               )}
@@ -1080,18 +1080,18 @@ export default function DueloModulu({
                     <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-bold text-card-foreground">
                       <span className="text-base leading-none">🎯</span>
                       <span className="truncate">Günlük Görevler</span>
-                      <span className="shrink-0 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-500 ring-1 ring-amber-500/25">
+                      <span className="shrink-0 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-xs font-bold text-amber-500 ring-1 ring-amber-500/25">
                         {tamamlanan}/{gorevState.gorevler.length}
                       </span>
                     </span>
                     <span className="inline-flex shrink-0 items-center gap-1.5">
                       {bekleyenOdul > 0 && (
-                        <span className="animate-pulse rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm">
+                        <span className="animate-pulse rounded-full bg-emerald-500 px-2 py-0.5 text-xs font-bold text-white shadow-sm">
                           {bekleyenOdul} ödül hazır!
                         </span>
                       )}
                       {bekleyenOdul === 0 && alinan === gorevState.gorevler.length && gorevState.gorevler.length > 0 && (
-                        <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-500">
+                        <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-bold text-emerald-500">
                           Tamam ✓
                         </span>
                       )}
@@ -1102,7 +1102,7 @@ export default function DueloModulu({
                   </button>
                   {gorevAcik && (
                     <div className="space-y-2 px-3 pb-3 animate-rise">
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         Görevleri bitir, ödülü al — EP doğrudan Toplam EP&apos;ne eklenir.
                       </p>
                       {gorevState.gorevler.map((g) => {
@@ -1125,11 +1125,11 @@ export default function DueloModulu({
                               <div className="flex min-w-0 items-center gap-1.5">
                                 <span className="shrink-0 text-base leading-none">{g.ikon}</span>
                                 <div className="min-w-0">
-                                  <p className="truncate text-[11px] font-bold text-card-foreground">{g.etiket}</p>
-                                  <p className="truncate text-[9px] text-muted-foreground">{g.aciklama}</p>
+                                  <p className="truncate text-xs font-bold text-card-foreground">{g.etiket}</p>
+                                  <p className="truncate text-xs text-muted-foreground">{g.aciklama}</p>
                                 </div>
                               </div>
-                              <span className="shrink-0 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-500 ring-1 ring-amber-500/20">
+                              <span className="shrink-0 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-xs font-bold text-amber-500 ring-1 ring-amber-500/20">
                                 +{g.odul} EP
                               </span>
                             </div>
@@ -1142,7 +1142,7 @@ export default function DueloModulu({
                               />
                             </div>
                             <div className="mt-1.5 flex items-center justify-between gap-2">
-                              <span className="text-[10px] font-medium text-muted-foreground">
+                              <span className="text-xs font-medium text-muted-foreground">
                                 {durum.ilerleme} / {g.hedef}
                               </span>
                               {odulHazir ? (
@@ -1152,16 +1152,16 @@ export default function DueloModulu({
                                     e.stopPropagation();
                                     gorevOduluAl(g.tur);
                                   }}
-                                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-white shadow-md shadow-emerald-500/25 transition hover:brightness-110 active:scale-95"
+                                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white shadow-md shadow-emerald-500/25 transition hover:brightness-110 active:scale-95"
                                 >
                                   <Zap className="h-3 w-3" /> Ödülü Al · +{g.odul} EP
                                 </button>
                               ) : durum.odulAlindi ? (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-500">
+                                <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-500">
                                   <Check className="h-3 w-3" /> Alındı · +{g.odul} EP
                                 </span>
                               ) : (
-                                <span className="text-[9px] font-semibold text-muted-foreground/80">
+                                <span className="text-xs font-semibold text-muted-foreground/80">
                                   Devam et
                                 </span>
                               )}
@@ -1177,13 +1177,13 @@ export default function DueloModulu({
 
             <div className="mt-auto grid grid-cols-3 gap-2">
               <div className="rounded-xl bg-muted/40 p-2.5 text-center ring-1 ring-border">
-                <p className="flex items-center justify-center gap-1 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="flex items-center justify-center gap-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   <Shield className="h-3 w-3 text-emerald-500" /> Galibiyet
                 </p>
                 <p className="mt-1 text-lg font-bold text-emerald-500">{istatistik?.galibiyet ?? 0}</p>
               </div>
               <div className="rounded-xl bg-muted/40 p-2.5 text-center ring-1 ring-border">
-                <p className="flex items-center justify-center gap-1 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="flex items-center justify-center gap-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   <X className="h-3 w-3 text-destructive" /> Mağlubiyet
                 </p>
                 <p className="mt-1 text-lg font-bold text-destructive">{istatistik?.maglubiyet ?? 0}</p>
@@ -1191,13 +1191,13 @@ export default function DueloModulu({
               <div className={`rounded-xl bg-muted/40 p-2.5 text-center ring-1 transition duration-300 ${
                 odulToast !== null ? "ring-emerald-500/50 bg-emerald-500/10 scale-[1.03]" : "ring-border"
               }`}>
-                <p className="flex items-center justify-center gap-1 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="flex items-center justify-center gap-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   <Zap className="h-3 w-3 text-duello" /> Toplam EP
                 </p>
                 <p className="mt-1 text-lg font-bold text-duello tabular-nums">{rp}</p>
               </div>
             </div>
-            <div className="mt-2 flex items-center justify-between rounded-lg bg-muted/30 px-3 py-1.5 text-[10px] text-muted-foreground ring-1 ring-border/60">
+            <div className="mt-2 flex items-center justify-between rounded-lg bg-muted/30 px-3 py-1.5 text-xs text-muted-foreground ring-1 ring-border/60">
               <span>Kazanma Oranı</span>
               <span className="font-bold text-foreground">
                 %
@@ -1220,11 +1220,11 @@ export default function DueloModulu({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <p className="font-serif text-sm font-bold text-card-foreground">Dereceli Maç</p>
-                  <span className="rounded-full bg-duello/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-duello">
+                  <span className="rounded-full bg-duello/15 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider text-duello">
                     Ranked
                   </span>
                 </div>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                <p className="mt-0.5 text-xs text-muted-foreground">
                   Canlı rakip bul, EP kazan ve lig atla!
                 </p>
               </div>
@@ -1240,7 +1240,7 @@ export default function DueloModulu({
                 </div>
                 <div>
                   <p className="font-serif text-sm font-bold text-card-foreground">Özel Oda</p>
-                  <p className="text-[10px] text-muted-foreground">Arkadaşınla birebir dostluk maçı</p>
+                  <p className="text-xs text-muted-foreground">Arkadaşınla birebir dostluk maçı</p>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -1272,7 +1272,7 @@ export default function DueloModulu({
             <div className="animate-pop rounded-2xl bg-emerald-500 px-7 py-5 text-center shadow-2xl shadow-emerald-500/40 ring-2 ring-white/20">
               <p className="text-xs font-bold uppercase tracking-wider text-emerald-100">Ödül alındı</p>
               <p className="mt-1 text-3xl font-black tabular-nums text-white">+{odulToast} EP</p>
-              <p className="mt-1 text-[11px] font-semibold text-emerald-50">Toplam EP&apos;ye eklendi</p>
+              <p className="mt-1 text-xs font-semibold text-emerald-50">Toplam EP&apos;ye eklendi</p>
             </div>
           </div>
         )}
@@ -1290,7 +1290,7 @@ export default function DueloModulu({
               <div className="mb-4 flex items-start justify-between">
                 <div>
                   <h2 className="font-serif text-lg font-bold text-card-foreground">Kariyer Yolu</h2>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">{rp} EP — {simdikiRank.ad}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{rp} EP — {simdikiRank.ad}</p>
                 </div>
                 <button
                   onClick={() => setKariyerAcik(false)}
@@ -1352,16 +1352,16 @@ export default function DueloModulu({
                               {k.ad}
                             </p>
                           </div>
-                          <p className="text-[10px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {k.min}{k.max < 999999 ? ` – ${k.max}` : "+"} EP
                           </p>
                           {simdiki && sonraki && (
-                            <p className="mt-1 text-[10px] font-semibold" style={{ color: k.renk }}>
+                            <p className="mt-1 text-xs font-semibold" style={{ color: k.renk }}>
                               Sonraki Lige {kalanEP} EP Kaldı
                             </p>
                           )}
                           {simdiki && !sonraki && (
-                            <p className="mt-1 text-[10px] font-bold text-amber-500">
+                            <p className="mt-1 text-xs font-bold text-amber-500">
                               Maksimum rütbeye ulaştın!
                             </p>
                           )}
@@ -1826,10 +1826,10 @@ export default function DueloModulu({
       {/* Süre + soru sayacı */}
       <div className="mb-3 shrink-0">
         <div className="mb-1.5 flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
             <Lock className="h-3 w-3" /> Soru {soruIndex + 1} / {aktifSoruSayisi}
           </span>
-          <span className={`inline-flex items-center gap-1 text-[11px] font-bold ${sureMetinRenk} ${sonUcSaniye ? "animate-urgent-scale" : ""}`}>
+          <span className={`inline-flex items-center gap-1 text-xs font-bold ${sureMetinRenk} ${sonUcSaniye ? "animate-urgent-scale" : ""}`}>
             <Clock className="h-3 w-3" />
             {sure}s
           </span>
@@ -1852,7 +1852,7 @@ export default function DueloModulu({
         >
           <LogOut className="h-3.5 w-3.5" /> Terk Et
         </button>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-duello">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-duello">
           {soru.tip === "eser" ? "Yazarın eseri" : "Eserin yazarı"}
         </p>
         <h2 className="mt-1.5 font-serif text-xl font-bold leading-snug text-balance text-card-foreground">
@@ -1909,7 +1909,7 @@ export default function DueloModulu({
                 </span>
                 <span className="text-pretty flex-1">{secenek}</span>
                 {epGoster && (
-                  <span className="shrink-0 rounded-md bg-emerald-500/20 px-2 py-0.5 text-[11px] font-bold text-emerald-500 ring-1 ring-emerald-500/30">
+                  <span className="shrink-0 rounded-md bg-emerald-500/20 px-2 py-0.5 text-xs font-bold text-emerald-500 ring-1 ring-emerald-500/30">
                     +{gosterilenPuan} EP
                   </span>
                 )}

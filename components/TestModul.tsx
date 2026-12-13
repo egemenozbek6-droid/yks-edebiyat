@@ -25,6 +25,7 @@ import {
   type LiteratureItem,
   gecerliYazarlar,
 } from "@/src/data";
+import { macOlayiKaydet } from "@/lib/gunlukGorevler";
 import kadinYazarlarTest from "@/src/data/kadin_yazarlar_test.json";
 import eserKahramanData from "@/src/data/eser_kahraman_test.json";
 import batiAkimlarData from "@/src/data/bati_akimlar_test.json";
@@ -531,6 +532,7 @@ export default function TestModul() {
         return final;
       });
       setOsymBitti(true);
+      macOlayiKaydet({ testBitti: true });
       return;
     }
     setOsymAktif((a) => a + 1);
@@ -806,6 +808,7 @@ export default function TestModul() {
       setStandartSecim(null);
     } else {
       setStandartBitti(true);
+      macOlayiKaydet({ testBitti: true });
     }
   };
 
@@ -897,11 +900,11 @@ export default function TestModul() {
             renkSinif="bg-osym"
           />
           <div className="mt-2.5 flex items-center justify-between gap-2">
-            <p className="truncate text-[11px] font-semibold text-muted-foreground">ÖSYM Sever</p>
+            <p className="truncate text-xs font-semibold text-muted-foreground">ÖSYM Sever</p>
             <button
               type="button"
               onClick={() => setGorunum("menu")}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted/60 px-2.5 py-1 text-[10px] font-semibold text-muted-foreground ring-1 ring-border transition hover:text-foreground"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted/60 px-2.5 py-1 text-xs font-semibold text-muted-foreground ring-1 ring-border transition hover:text-foreground"
             >
               <RotateCcw className="h-3 w-3" /> Testten Çık
             </button>
@@ -911,10 +914,10 @@ export default function TestModul() {
         <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar">
           <div className="rounded-2xl bg-card p-4 border border-border">
             <div className="flex items-start justify-between gap-2">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-osym">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-osym">
                 {soru.tip === "eser" ? "Yazarın eseri" : "Eserin yazarı"}
               </p>
-              <span className="shrink-0 rounded-full bg-osym/15 px-2 py-0.5 text-[9px] font-bold text-osym ring-1 ring-osym/25">
+              <span className="shrink-0 rounded-full bg-osym/15 px-2 py-0.5 text-xs font-bold text-osym ring-1 ring-osym/25">
                 ÖSYM
               </span>
             </div>
@@ -1012,11 +1015,11 @@ export default function TestModul() {
             </p>
             <div className="mt-5 grid grid-cols-2 gap-3">
               <div className="rounded-xl bg-emerald-500/10 p-3 ring-1 ring-emerald-500/20">
-                <span className="text-[10px] font-bold uppercase text-emerald-500">Doğru</span>
+                <span className="text-xs font-bold uppercase text-emerald-500">Doğru</span>
                 <p className="mt-0.5 text-2xl font-black text-emerald-500">{standartDogru}</p>
               </div>
               <div className="rounded-xl bg-destructive/10 p-3 ring-1 ring-destructive/20">
-                <span className="text-[10px] font-bold uppercase text-destructive">Yanlış</span>
+                <span className="text-xs font-bold uppercase text-destructive">Yanlış</span>
                 <p className="mt-0.5 text-2xl font-black text-destructive">{standartYanlis}</p>
               </div>
             </div>
@@ -1073,14 +1076,14 @@ export default function TestModul() {
             renkSinif={ilerlemeRenk}
           />
           <div className="mt-2.5 flex items-center justify-between gap-2">
-            <p className="truncate text-[11px] font-semibold text-muted-foreground">
+            <p className="truncate text-xs font-semibold text-muted-foreground">
               {seciliBaslik}
               {seciliBaslik && !seciliBaslik.toLocaleLowerCase("tr").includes("test") ? " Testi" : ""}
             </p>
             <button
               type="button"
               onClick={() => setGorunum("menu")}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted/60 px-2.5 py-1 text-[10px] font-semibold text-muted-foreground ring-1 ring-border transition hover:text-foreground"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted/60 px-2.5 py-1 text-xs font-semibold text-muted-foreground ring-1 ring-border transition hover:text-foreground"
             >
               <RotateCcw className="h-3 w-3" /> Testten Çık
             </button>
@@ -1090,10 +1093,10 @@ export default function TestModul() {
         <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar">
           <div className="rounded-2xl bg-card p-4 border border-border">
             <div className="flex items-start justify-between gap-2">
-              <p className={`text-[11px] font-semibold uppercase tracking-[0.18em] ${kategoriRenk}`}>
+              <p className={`text-xs font-semibold uppercase tracking-[0.18em] ${kategoriRenk}`}>
                 {soru.kategoriUst}
               </p>
-              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold ring-1 ${rozet.cls}`}>
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ring-1 ${rozet.cls}`}>
                 {rozet.yazi}
               </span>
             </div>
@@ -1194,16 +1197,29 @@ export default function TestModul() {
 
   return (
     <div className="flex flex-1 min-h-0 flex-col gap-2 pb-2">
-      {/* Test Modu tanıtım tabelası */}
-      <div className="shrink-0 rounded-2xl bg-card border border-border px-3.5 py-2.5 text-center shadow-sm">
-        <div className="mx-auto mb-1 grid h-9 w-9 place-items-center rounded-full bg-violet-500/15 text-violet-400 ring-1 ring-violet-500/25">
-          <Brain className="h-4 w-4" strokeWidth={2} />
+      <button
+        onClick={osymBaslat}
+        className="group flex items-center justify-between rounded-2xl bg-card border border-osym/30 p-4 text-left shadow-sm bg-gradient-to-br from-osym/10 to-transparent transition hover:bg-osym/5 active:scale-[0.99]"
+      >
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-osym text-osym-foreground shadow-[0_0_16px_rgba(249,115,22,0.3)]">
+            <Flame className="h-5 w-5" strokeWidth={2.2} />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <p className="font-serif text-sm font-bold text-card-foreground">ÖSYM Sever</p>
+              <span className="rounded-full bg-osym/20 px-2 py-0.5 text-xs font-extrabold uppercase tracking-wider text-osym">
+                Çıkmış Soru
+              </span>
+            </div>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Dönem sınırı yok! Banko sorularla gerçek prova 🔥
+              {osymEnIyiSkor > 0 ? ` · En iyi: ${osymEnIyiSkor}/20` : ""}
+            </p>
+          </div>
         </div>
-        <p className="font-serif text-sm font-bold leading-tight text-card-foreground">Test Modu</p>
-        <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
-          Dönem, banko ve özel seçkilerle prova
-        </p>
-      </div>
+        <ChevronRight className="h-5 w-5 shrink-0 text-osym/70" />
+      </button>
 
       <button
         onClick={() => setGorunum("donem_secim")}
@@ -1215,34 +1231,10 @@ export default function TestModul() {
           </div>
           <div>
             <p className="font-serif text-sm font-bold text-card-foreground">Dönem Testleri</p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Eksiklerini bul, teste başla! 🚀</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Eksiklerini bul, teste başla! 🚀</p>
           </div>
         </div>
         <ChevronRight className="h-5 w-5 text-muted-foreground/60" />
-      </button>
-
-      <button
-        onClick={osymBaslat}
-        className="group flex items-center justify-between rounded-2xl bg-card border border-osym/30 p-3.5 text-left shadow-sm transition hover:bg-osym/5 active:scale-[0.99]"
-      >
-        <div className="flex items-center gap-3 min-w-0 flex-1">
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-osym text-osym-foreground shadow-[0_0_16px_rgba(249,115,22,0.3)]">
-            <Flame className="h-5 w-5" strokeWidth={2.2} />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <p className="font-serif text-sm font-bold text-card-foreground">ÖSYM Sever</p>
-              <span className="rounded-full bg-osym/20 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-osym">
-                Çıkmış Soru
-              </span>
-            </div>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
-              Dönem sınırı yok! Banko sorularla gerçek prova 🔥
-              {osymEnIyiSkor > 0 ? ` · En iyi: ${osymEnIyiSkor}/20` : ""}
-            </p>
-          </div>
-        </div>
-        <ChevronRight className="h-5 w-5 shrink-0 text-osym/70" />
       </button>
 
       <button
@@ -1261,20 +1253,22 @@ export default function TestModul() {
           <div className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-rose-500/15 text-rose-400 ring-1 ring-rose-500/25">
             <RotateCcw className="h-5 w-5" />
             {tekrarSayisi > 0 && (
-              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-xs font-bold text-white">
                 {tekrarSayisi}
               </span>
             )}
           </div>
           <div className="min-w-0">
             <p className="font-serif text-sm font-bold text-card-foreground">Kaçırdıkların</p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               {tekrarSayisi > 0 ? `${tekrarSayisi} açık — buradan kapat` : "Yapamadığın sorular burada!"}
             </p>
           </div>
         </div>
         <ChevronRight className="h-5 w-5 text-muted-foreground/60" />
       </button>
+
+      <p className="shrink-0 px-1 pt-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">Özel testler</p>
 
       <button
         onClick={() => standartBaslat("kadin")}
@@ -1287,11 +1281,11 @@ export default function TestModul() {
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <p className="font-serif text-sm font-bold text-card-foreground">Kadın Yazarlar & Eserleri</p>
-              <span className="rounded-full bg-pink-500/15 px-2 py-0.5 text-[9px] font-bold text-pink-400 ring-1 ring-pink-500/25">
+              <span className="rounded-full bg-pink-500/15 px-2 py-0.5 text-xs font-bold text-pink-400 ring-1 ring-pink-500/25">
                 Özel
               </span>
             </div>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Sadece kadın yazar ve eserleri! 🌸</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Sadece kadın yazar ve eserleri! 🌸</p>
           </div>
         </div>
         <ChevronRight className="h-5 w-5 text-muted-foreground/60" />
@@ -1308,11 +1302,11 @@ export default function TestModul() {
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <p className="font-serif text-sm font-bold text-card-foreground">Eser – Kahraman</p>
-              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[9px] font-bold text-amber-400 ring-1 ring-amber-500/25">
+              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-400 ring-1 ring-amber-500/25">
                 Karakter
               </span>
             </div>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Eser ↔ karakter eşleştir, bankoları ezberle! 🎭</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Eser ↔ karakter eşleştir, bankoları ezberle! 🎭</p>
           </div>
         </div>
         <ChevronRight className="h-5 w-5 text-muted-foreground/60" />
@@ -1329,11 +1323,11 @@ export default function TestModul() {
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <p className="font-serif text-sm font-bold text-card-foreground">Batı Edebi Akımları</p>
-              <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[9px] font-bold text-sky-400 ring-1 ring-sky-500/25">
+              <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-xs font-bold text-sky-400 ring-1 ring-sky-500/25">
                 Akım
               </span>
             </div>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Akımları, temsilcileri ve özellikleriyle tanı! 🌐</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Akımları, temsilcileri ve özellikleriyle tanı! 🌐</p>
           </div>
         </div>
         <ChevronRight className="h-5 w-5 text-muted-foreground/60" />

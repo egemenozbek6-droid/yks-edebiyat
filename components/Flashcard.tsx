@@ -21,6 +21,7 @@ import {
 } from "@/lib/leitner";
 import { sfxFlip, sfxSwipeLeft, sfxSwipeRight } from "@/lib/sfx";
 import { HAPTIK, titret } from "@/lib/haptik";
+import { macOlayiKaydet } from "@/lib/gunlukGorevler";
 
 type Props = {
   item: LiteratureItem;
@@ -84,6 +85,7 @@ export default function Flashcard({
 
       if (yon === "sag") {
         sfxSwipeRight();
+        macOlayiKaydet({ kartOgrenildi: true });
         const yeni = kartOgrenildiKaydet(String(item.id));
         setHafiza(yeni);
       } else {
@@ -163,8 +165,6 @@ export default function Flashcard({
     <div className="flex flex-col flex-1 min-h-0 animate-rise max-w-xl mx-auto w-full">
       {/* Kart alanı */}
       <div className="relative select-none flex-1 min-h-0 flex items-center" style={{ perspective: "1600px" }}>
-        <div className="absolute inset-x-4 top-3 h-full rounded-3xl bg-card/40 border border-border/40" aria-hidden="true" />
-        <div className="absolute inset-x-2 top-1.5 h-full rounded-3xl bg-card/60 border border-border/60" aria-hidden="true" />
 
         <div
           onPointerDown={basla}
@@ -237,13 +237,6 @@ export default function Flashcard({
                     {item.genre}
                   </span>
                 </div>
-
-                {/* Alt Çevirme İpucu */}
-                <div className="flex shrink-0 items-center justify-center text-center text-xs text-muted-foreground/70 font-medium pb-0.5">
-                  <span className="inline-flex items-center gap-1.5">
-                    <ArrowLeftRight className="h-3.5 w-3.5" /> Yazarı görmek için dokun
-                  </span>
-                </div>
               </div>
             </div>
 
@@ -258,46 +251,41 @@ export default function Flashcard({
             >
               <div className="absolute inset-y-0 left-0 w-1.5 bg-emerald-500" aria-hidden="true" />
 
-              <div className="relative flex h-full min-h-0 touch-pan-y flex-col overflow-y-auto p-4">
+              <div className="relative flex h-full min-h-0 flex-col p-4">
                 <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                   <span className="inline-flex max-w-full items-center rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-bold leading-tight text-emerald-500 ring-1 ring-emerald-500/25">
                     {item.period}
                   </span>
-                  <span className="inline-flex max-w-full items-center rounded-full bg-muted/70 px-2.5 py-1 text-xs font-semibold leading-tight text-muted-foreground ring-1 ring-border">
-                    {item.genre}
-                  </span>
                 </div>
 
-                {/* Orta: Yazar + özet — ortalanır, uzun metinde kayar */}
-                <div className="flex min-h-0 flex-1 flex-col items-center justify-center text-center px-2 py-3">
-                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">
-                    Yazar
-                  </p>
+                <div className={`shrink-0 text-center ${item.info ? "mt-3" : "flex min-h-0 flex-1 flex-col justify-center"}`}>
+                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">Yazar</p>
                   <h2
                     className="mt-1 font-serif font-extrabold leading-tight text-balance text-card-foreground"
-                    style={{ fontSize: `clamp(1.35rem, ${Math.max(3.8, 24 / Math.max(item.author.length, 6))}vw, 2.1rem)` }}
+                    style={{ fontSize: `clamp(1.2rem, ${Math.max(3.4, 22 / Math.max(item.author.length, 6))}vw, 1.8rem)` }}
                   >
                     {item.author}
                   </h2>
-
-                  {item.info && (
-                    <div className="mt-3 w-full max-h-full touch-pan-y overflow-y-auto rounded-2xl border border-border bg-muted/40 p-3 text-left">
-                      <p className="text-xs font-bold uppercase tracking-wider text-primary mb-1">
-                        Eser Özeti & Bilgi
-                      </p>
-                      <p className="text-xs leading-relaxed text-pretty text-muted-foreground">
-                        {item.info}
-                      </p>
-                    </div>
-                  )}
                 </div>
 
-                {/* Alt Çevirme İpucu */}
-                <div className="flex shrink-0 items-center justify-center text-center text-xs text-muted-foreground/70 font-medium pb-0.5">
-                  <span className="inline-flex items-center gap-1.5">
-                    <ArrowLeftRight className="h-3.5 w-3.5" /> Eseri görmek için dokun
-                  </span>
-                </div>
+                {item.info && (
+                  <div className="mt-3 min-h-0 flex-1 touch-pan-y overflow-y-auto rounded-2xl border border-border bg-muted/40 p-3 text-left">
+                    <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-primary">
+                      Eser Özeti & Bilgi
+                    </p>
+                    <ul className="space-y-1.5">
+                      {item.info
+                        .split(/(?<=[.!?])\s+/)
+                        .filter(Boolean)
+                        .map((c, i) => (
+                          <li key={i} className="flex gap-2 text-sm leading-relaxed text-card-foreground/90">
+                            <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" aria-hidden="true" />
+                            <span className="min-w-0">{c}</span>
+                          </li>
+                        ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -324,13 +312,13 @@ export default function Flashcard({
       <div className="mt-3 grid grid-cols-2 gap-2 shrink-0">
         <button
           onClick={() => tamamla("sol")}
-          className="flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-border bg-card px-2 py-2.5 text-xs font-bold text-muted-foreground shadow-sm transition hover:bg-muted/70 hover:text-foreground active:scale-[0.98]"
+          className="flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-border bg-card px-2 py-3 text-sm font-bold text-muted-foreground shadow-sm transition hover:bg-muted/70 hover:text-foreground active:scale-[0.98]"
         >
           <RotateCcw className="h-3.5 w-3.5 shrink-0 text-destructive" /> Tekrar Et
         </button>
         <button
           onClick={() => tamamla("sag")}
-          className="flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-primary px-2 py-2.5 text-xs font-bold text-primary-foreground shadow-md transition hover:brightness-110 active:scale-[0.98]"
+          className="flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-primary px-2 py-3 text-sm font-bold text-primary-foreground shadow-md transition hover:brightness-110 active:scale-[0.98]"
         >
           <Check className="h-3.5 w-3.5 shrink-0" /> Kaptım
         </button>

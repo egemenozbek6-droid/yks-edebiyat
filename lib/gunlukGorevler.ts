@@ -10,7 +10,9 @@ export type GorevTuru =
   | "streak_3"
   | "duel_3"
   | "score_100"
-  | "correct_10";
+  | "correct_10"
+  | "cards_10"
+  | "test_1";
 
 export type Gorev = {
   tur: GorevTuru;
@@ -69,6 +71,22 @@ export const DINAMIK_GOREV_HAVUZU: Gorev[] = [
     odul: 20,
     hedef: 100,
     ikon: "🏆",
+  },
+  {
+    tur: "cards_10",
+    etiket: "Kart Kurdu",
+    aciklama: "Kartlar modunda 10 kartı kaptım de",
+    odul: 15,
+    hedef: 10,
+    ikon: "🃏",
+  },
+  {
+    tur: "test_1",
+    etiket: "Prova Zamanı",
+    aciklama: "Test modunda 1 test bitir",
+    odul: 15,
+    hedef: 1,
+    ikon: "📝",
   },
   {
     tur: "correct_10",
@@ -162,7 +180,11 @@ export function macOlayiKaydet(olay: {
   duelTamamlandi?: boolean;
   matchScore?: number;
   correctCount?: number;
+  kartOgrenildi?: boolean;
+  testBitti?: boolean;
 }): void {
+  if (olay.kartOgrenildi) gorevIlerlemeGuncelle("cards_10", 1);
+  if (olay.testBitti) gorevIlerlemeGuncelle("test_1", 1);
   if (olay.rankedWin) {
     gorevIlerlemeGuncelle("ranked_win", 1);
   }
