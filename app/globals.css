@@ -263,3 +263,20 @@
   transform: translateY(3px);
   border-bottom-width: 1px;
 }
+
+/* Lig atlama konfetisi */
+@keyframes konfeti-dus {
+  0% { transform: translateY(-12vh) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(108vh) rotate(720deg); opacity: 0.9; }
+}
+.konfeti {
+  position: absolute;
+  top: 0;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  animation: konfeti-dus var(--sure, 3s) linear var(--gecikme, 0s) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .konfeti { display: none; }
+}

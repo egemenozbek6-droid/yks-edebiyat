@@ -34,7 +34,12 @@ export type GunlukGorevState = {
   tarih: string;
   gorevler: Gorev[];
   durumlar: Record<GorevTuru, GorevDurum>;
+  /** 3 görev bitince açılan sandık alındı mı */
+  bonusAlindi?: boolean;
 };
+
+/** Üç görevin hepsi alınınca sandık ödülü */
+export const BONUS_ODUL = 25;
 
 // Sabit görev 1 — her gün aynı
 export const SABIT_GOREV: Gorev = {
@@ -46,8 +51,28 @@ export const SABIT_GOREV: Gorev = {
   ikon: "🎯",
 };
 
-// Dinamik görev havuzu — quest 2 için her gün rastgele
+// Kart ve Test görevleri — her gün sabit
+export const KART_GOREV: Gorev = {
+  tur: "cards_10",
+  etiket: "Kart Kurdu",
+  aciklama: "Kartlarda 10 kartı kaptım de",
+  odul: 15,
+  hedef: 10,
+  ikon: "🃏",
+};
+
+export const TEST_GOREV: Gorev = {
+  tur: "test_1",
+  etiket: "Prova Zamanı",
+  aciklama: "Test modunda 1 test bitir",
+  odul: 15,
+  hedef: 1,
+  ikon: "📝",
+};
+
+// Düello görev havuzu — üçüncü görev için her gün rastgele (ranked_win dahil)
 export const DINAMIK_GOREV_HAVUZU: Gorev[] = [
+  SABIT_GOREV,
   {
     tur: "streak_3",
     etiket: "Seri Üstadı",
@@ -73,22 +98,6 @@ export const DINAMIK_GOREV_HAVUZU: Gorev[] = [
     ikon: "🏆",
   },
   {
-    tur: "cards_10",
-    etiket: "Kart Kurdu",
-    aciklama: "Kartlar modunda 10 kartı kaptım de",
-    odul: 15,
-    hedef: 10,
-    ikon: "🃏",
-  },
-  {
-    tur: "test_1",
-    etiket: "Prova Zamanı",
-    aciklama: "Test modunda 1 test bitir",
-    odul: 15,
-    hedef: 1,
-    ikon: "📝",
-  },
-  {
     tur: "correct_10",
     etiket: "Bilgin",
     aciklama: "10 soruyu doğru cevapla",
@@ -101,7 +110,14 @@ export const DINAMIK_GOREV_HAVUZU: Gorev[] = [
 const GOREVLER_YOLU = "gunluk-gorevler";
 
 function bugunTarih(): string {
-  return new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  const a = String(d.getMonth() + 1).padStart(2, "0");
+  const g = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${a}-${g}`;
+}
+
+function bildir(): void {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("gorevGuncellendi"));
 }
 
 function rastgeleDinamikGorev(): Gorev {
@@ -117,9 +133,9 @@ export function gunlukGorevleriGetir(): GunlukGorevState {
   const bugun = bugunTarih();
   const kayitli = oku<GunlukGorevState | null>(GOREVLER_YOLU, null);
 
-  if (!kayitli || kayitli.tarih !== bugun) {
+  if (!kayitli || kayitli.tarih !== bugun || kayitli.gorevler.length !== 3) {
     const dinamik = rastgeleDinamikGorev();
-    const secilen = [SABIT_GOREV, dinamik];
+    const secilen = [KART_GOREV, TEST_GOREV, dinamik];
     const durumlar = {} as Record<GorevTuru, GorevDurum>;
     for (const g of secilen) {
       durumlar[g.tur] = bosDurum(g.tur);
@@ -156,6 +172,7 @@ export function gorevIlerlemeGuncelle(
     tamamlandi,
   };
   yaz(GOREVLER_YOLU, state);
+  bildir();
   return state;
 }
 
@@ -170,7 +187,25 @@ export function gorevOdulAl(tur: GorevTuru): { odul: number; state: GunlukGorevS
 
   state.durumlar[tur] = { ...durum, odulAlindi: true };
   yaz(GOREVLER_YOLU, state);
+  bildir();
   return { odul: gorev.odul, state };
+}
+
+export function bonusHazirMi(state: GunlukGorevState): boolean {
+  return (
+    !state.bonusAlindi &&
+    state.gorevler.length > 0 &&
+    state.gorevler.every((g) => state.durumlar[g.tur]?.odulAlindi)
+  );
+}
+
+export function bonusOdulAl(): { odul: number; state: GunlukGorevState } {
+  const state = gunlukGorevleriGetir();
+  if (!bonusHazirMi(state)) return { odul: 0, state };
+  state.bonusAlindi = true;
+  yaz(GOREVLER_YOLU, state);
+  bildir();
+  return { odul: BONUS_ODUL, state };
 }
 
 // Maç olaylarını görev ilerlemesine yansıt

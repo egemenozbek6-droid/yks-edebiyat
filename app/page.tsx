@@ -11,12 +11,15 @@ import {
   ChevronDown,
   Volume2,
   VolumeX,
+  Gift,
 } from "lucide-react";
 import Flashcard, { TamamlamaEkrani } from "@/components/Flashcard";
 import TestModul from "@/components/TestModul";
 import RuhHaliModal, { type RuhHali } from "@/components/RuhHaliModal";
 import DueloModulu from "@/components/DueloModulu";
 import ProfilModal from "@/components/ProfilModal";
+import BugunModal, { useBekleyenGorev } from "@/components/BugunModal";
+import LigAtlamaModal, { type LigAtlama } from "@/components/LigAtlamaModal";
 import SplashEkran from "@/components/SplashEkran";
 import { ensureAnonymousAuth } from "@/lib/firebase";
 import OnboardingEkran from "@/components/OnboardingEkran";
@@ -55,6 +58,25 @@ export default function Page() {
   const [infoAcik, setInfoAcik] = useState(false);
   const [ruhHali, setRuhHali] = useState<RuhHali | null>(null);
   const [profilAcik, setProfilAcik] = useState(false);
+  const [bugunAcik, setBugunAcik] = useState(false);
+  const [ligAtlama, setLigAtlama] = useState<LigAtlama | null>(null);
+  const bekleyenGorev = useBekleyenGorev();
+
+  // Lig atlandığında (EP kaynağı: düello, görev, kart/test) konfetili ekran
+  useEffect(() => {
+    let t: number | undefined;
+    const dinle = (e: Event) => {
+      const detay = (e as CustomEvent<LigAtlama>).detail;
+      if (!detay) return;
+      if (t) window.clearTimeout(t);
+      t = window.setTimeout(() => setLigAtlama(detay), 900);
+    };
+    window.addEventListener("ligAtlandi", dinle);
+    return () => {
+      window.removeEventListener("ligAtlandi", dinle);
+      if (t) window.clearTimeout(t);
+    };
+  }, []);
   const [sfxSesli, setSfxSesli] = useState(!sfxMuted());
 
   // Navigation guard
@@ -150,6 +172,14 @@ export default function Page() {
     if (!Capacitor.isNativePlatform()) return;
 
     const sub = CapApp.addListener("backButton", () => {
+      if (ligAtlama) {
+        setLigAtlama(null);
+        return;
+      }
+      if (bugunAcik) {
+        setBugunAcik(false);
+        return;
+      }
       if (infoAcik) {
         setInfoAcik(false);
         return;
@@ -194,7 +224,7 @@ export default function Page() {
       sub.then((s) => s.remove());
       if (cikisToastTimer.current) window.clearTimeout(cikisToastTimer.current);
     };
-  }, [infoAcik, profilAcik, cikisOnayAcik, dueloAktif, mod, cikisOnayGerekir, cikisReddet]);
+  }, [infoAcik, profilAcik, bugunAcik, ligAtlama, cikisOnayAcik, dueloAktif, mod, cikisOnayGerekir, cikisReddet]);
 
   const modDegistir = useCallback(
     (yeniMod: Mod) => {
@@ -333,6 +363,18 @@ export default function Page() {
               aria-label={sfxSesli ? "Sesi kapat" : "Sesi aç"}
             >
               {sfxSesli ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            </button>
+            <button
+              onClick={() => setBugunAcik(true)}
+              className="relative w-8 h-8 rounded-full glass-card shadow-sm flex items-center justify-center text-muted-foreground hover:text-primary transition shrink-0 ring-1 ring-border"
+              aria-label="Bugünün görevleri"
+            >
+              <Gift className="w-4 h-4" />
+              {bekleyenGorev > 0 && (
+                <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-rose-500 px-1 text-xs font-bold leading-none text-white">
+                  {bekleyenGorev}
+                </span>
+              )}
             </button>
             <button
               onClick={() => setInfoAcik(true)}
@@ -474,6 +516,18 @@ export default function Page() {
           onModSec={(hedefMod) => modDegistir(hedefMod)}
         />
       )}
+
+      {bugunAcik && (
+        <BugunModal
+          onKapat={() => setBugunAcik(false)}
+          onGit={(hedef) => {
+            setBugunAcik(false);
+            modDegistir(hedef);
+          }}
+        />
+      )}
+
+      {ligAtlama && <LigAtlamaModal veri={ligAtlama} onKapat={() => setLigAtlama(null)} />}
 
       {profilAcik && (
         <ProfilModal onKapat={() => setProfilAcik(false)} onGuncellendi={() => {}} />

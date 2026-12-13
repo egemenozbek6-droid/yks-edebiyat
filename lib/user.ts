@@ -4,6 +4,8 @@
 
 import { oku, yaz, kullaniciAdiMusaitMi, kullaniciAdiKaydet, kullaniciAdiSil, kayitliKullaniciAdlari } from "./storage";
 import type { Istatistik, Kullanici, MacSonucu } from "./types";
+import { rankBul } from "./types";
+import { AVATARLAR, avatarLigKilitli } from "./avatars";
 
 const KULLANICI_YOLU = "kullanici";
 const ISTATISTIK_YOLU = "istatistik";
@@ -110,7 +112,21 @@ export function mevcutIstatistik(): Istatistik {
     maglubiyet: 0,
     seri: 0,
   };
-  return oku<Istatistik>(ISTATISTIK_YOLU, varsayilan);
+  const kayit = oku<Istatistik>(ISTATISTIK_YOLU, varsayilan);
+  if (!kayit.kullaniciAdi && kullanici?.kullaniciAdi) kayit.kullaniciAdi = kullanici.kullaniciAdi;
+  return kayit;
+}
+
+/** EP artışında lig atlandıysa "ligAtlandi" olayı yayınlar (konfeti ekranı için) */
+function ligKontrol(onceki: number, yeni: number): void {
+  if (typeof window === "undefined" || yeni <= onceki) return;
+  const eski = rankBul(onceki);
+  const simdiki = rankBul(yeni);
+  if (eski.ad === simdiki.ad) return;
+  const acilan = AVATARLAR.filter(
+    (a) => a.minLig > 0 && avatarLigKilitli(a.minLig, onceki) && !avatarLigKilitli(a.minLig, yeni),
+  ).map((a) => ({ emoji: a.emoji, etiket: a.etiket }));
+  window.dispatchEvent(new CustomEvent("ligAtlandi", { detail: { rank: simdiki, avatarlar: acilan } }));
 }
 
 export function istatistikGuncelle(sonuc: MacSonucu): Istatistik {
@@ -131,11 +147,14 @@ export function istatistikGuncelle(sonuc: MacSonucu): Istatistik {
     }
   }
   yaz(ISTATISTIK_YOLU, yeni);
+  ligKontrol(mevcut.puan, yeni.puan);
   return yeni;
 }
 
 export function istatistikYaz(yeni: Istatistik): void {
+  const onceki = mevcutIstatistik().puan;
   yaz(ISTATISTIK_YOLU, yeni);
+  ligKontrol(onceki, yeni.puan);
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event("profileUpdated"));
   }

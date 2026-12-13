@@ -26,6 +26,7 @@ import {
   gecerliYazarlar,
 } from "@/src/data";
 import { macOlayiKaydet } from "@/lib/gunlukGorevler";
+import { calismaEPKazan } from "@/lib/ep";
 import kadinYazarlarTest from "@/src/data/kadin_yazarlar_test.json";
 import eserKahramanData from "@/src/data/eser_kahraman_test.json";
 import batiAkimlarData from "@/src/data/bati_akimlar_test.json";
@@ -126,7 +127,7 @@ function akimSoruUret(
       metin: "Bu sanatçı aşağıdaki akımlardan hangisinin temsilcisidir?",
       dogru: akim.name,
       secenekler: secenekUret(akim.name, tumIsimler, tumIsimler),
-      aciklama: akim.hint || akim.century,
+      aciklama: notAkim(akim),
       kartId: akimKartId(akim.id, 0, t),
     };
   }
@@ -144,7 +145,7 @@ function akimSoruUret(
       metin: "Bu akımın temsilcisi hangisidir?",
       dogru: t,
       secenekler: secenekUret(t, yabanci, tumTemsil),
-      aciklama: akim.hint || akim.century,
+      aciklama: notAkim(akim),
       kartId: akimKartId(akim.id, 1, t),
     };
   }
@@ -155,7 +156,7 @@ function akimSoruUret(
       metin: "Bu söz hangi akımı özetler?",
       dogru: akim.name,
       secenekler: secenekUret(akim.name, tumIsimler, tumIsimler),
-      aciklama: akim.hint || akim.century,
+      aciklama: notAkim(akim),
       kartId: akimKartId(akim.id, 2),
     };
   }
@@ -172,7 +173,7 @@ function akimSoruUret(
     metin: "Bu özellik hangi akıma aittir?",
     dogru: akim.name,
     secenekler: secenekUret(akim.name, tumIsimler, tumIsimler),
-    aciklama: akim.hint || oz,
+    aciklama: notAkim(akim),
     kartId: akimKartId(akim.id, 3, oz),
   };
 }
@@ -215,6 +216,59 @@ type BatiAkimItem = {
   representatives: string[];
   hint?: string;
 };
+
+
+// ---- Bilgi notları: tüm modlarda aynı biçim (1. satır başlık, sonra ayrıntılar) ----
+function notYazar(it: LiteratureItem): string {
+  const satirlar = [`📌 ${it.author} — ${it.work}`];
+  if (it.info) satirlar.push(it.info);
+  satirlar.push(`Dönem: ${it.period} · Tür: ${it.genre}`);
+  return satirlar.join("\n");
+}
+
+function notKahraman(it: EserKahramanItem): string {
+  const satirlar = [`📌 ${it.work} → ${it.character}`];
+  if (it.hint) satirlar.push(it.hint);
+  satirlar.push(`Yazar: ${it.author} · Dönem: ${it.period}`);
+  return satirlar.join("\n");
+}
+
+function notAkim(a: BatiAkimItem): string {
+  const satirlar = [`📌 ${a.name} · ${a.century}`];
+  if (a.hint) satirlar.push(a.hint);
+  if (a.keyFeatures.length) satirlar.push(`Özellikler: ${a.keyFeatures.join("; ")}`);
+  if (a.representatives.length) satirlar.push(`Temsilciler: ${a.representatives.join(", ")}`);
+  return satirlar.join("\n");
+}
+
+function NotKutusu({ dogruMu, dogru, aciklama }: { dogruMu: boolean; dogru: string; aciklama?: string }) {
+  const [baslik, ...govde] = (aciklama ?? "").split("\n");
+  return (
+    <div id="bilgi-notu" className="mt-3 scroll-mb-4 rounded-xl bg-amber-500/10 p-3.5 ring-1 ring-amber-500/25">
+      <p className={`text-sm font-bold ${dogruMu ? "text-emerald-400" : "text-rose-400"}`}>
+        {dogruMu ? "✅ Doğru!" : `❌ Doğrusu: ${dogru}`}
+      </p>
+      {aciklama && (
+        <>
+          <p className="mt-2.5 text-xs font-bold uppercase tracking-wider text-amber-400">Bilgi notu</p>
+          <p className="mt-1 text-sm font-semibold text-amber-100">{baslik}</p>
+          {govde.map((satir, i) => (
+            <p key={i} className="mt-1.5 text-sm leading-relaxed text-amber-200/90">
+              {satir}
+            </p>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
+function osymEslesenBul(vurgu: string): LiteratureItem | undefined {
+  const v = vurgu.toLocaleLowerCase("tr");
+  return [...gecerliYazarlar(), ...(kadinYazarlarTest as unknown as LiteratureItem[])].find(
+    (y) => y.work.toLocaleLowerCase("tr") === v || y.author.toLocaleLowerCase("tr") === v,
+  );
+}
 
 function karistir<T>(dizi: T[]): T[] {
   const kopya = [...dizi];
@@ -514,6 +568,7 @@ export default function TestModul() {
     if (secenek === soru.dogru) {
       sfxCorrect();
       setOsymDogruSayi((s) => s + 1);
+      calismaEPKazan(1);
       if (eslesen) testDogruKaydet(String(eslesen.id));
     } else {
       sfxWrong();
@@ -575,6 +630,7 @@ export default function TestModul() {
               metin: "Aşağıdaki yazarlardan hangisi bu eserin yazarıdır?",
               dogru: litItem.author,
               secenekler: secenekUret(litItem.author, yazarHavuz, tumY),
+              aciklama: notYazar(litItem),
               kartId: id,
             });
           } else {
@@ -589,6 +645,7 @@ export default function TestModul() {
               metin: "Aşağıdaki eserlerden hangisi bu yazara aittir?",
               dogru: litItem.work,
               secenekler: secenekUret(litItem.work, eserHavuz, tumE),
+              aciklama: notYazar(litItem),
               kartId: id,
             });
           }
@@ -605,7 +662,7 @@ export default function TestModul() {
             metin: "Bu karakter aşağıdaki eserlerin hangisinde yer alır?",
             dogru: ekItem.work,
             secenekler: secenekUret(ekItem.work, tumE, tumE),
-            aciklama: ekItem.hint,
+            aciklama: notKahraman(ekItem),
             kartId: id,
           });
           continue;
@@ -679,7 +736,7 @@ export default function TestModul() {
             metin: "Bu eserin kahramanı / önemli karakteri hangisidir?",
             dogru: item.character,
             secenekler: secenekUret(item.character, diger, tumKarakterler),
-            aciklama: item.hint,
+            aciklama: notKahraman(item),
             kartId: item.id,
           };
         }
@@ -690,7 +747,7 @@ export default function TestModul() {
           metin: "Bu karakter aşağıdaki eserlerin hangisinde yer alır?",
           dogru: item.work,
           secenekler: secenekUret(item.work, digerE, tumEserler),
-          aciklama: item.hint,
+          aciklama: notKahraman(item),
           kartId: item.id,
         };
       });
@@ -747,6 +804,7 @@ export default function TestModul() {
             metin: "Aşağıdaki yazarlardan hangisi bu eserin yazarıdır?",
             dogru: item.author,
             secenekler: secenekUret(item.author, yazarHavuz, tumYazarlarList),
+            aciklama: notYazar(item),
             kartId: String(item.id),
           };
         }
@@ -757,6 +815,7 @@ export default function TestModul() {
           metin: "Aşağıdaki eserlerden hangisi bu yazara aittir?",
           dogru: item.work,
           secenekler: secenekUret(item.work, eserHavuz, tumEserler),
+          aciklama: notYazar(item),
           kartId: String(item.id),
         };
       });
@@ -794,6 +853,7 @@ export default function TestModul() {
     if (secenek === soru.dogru) {
       sfxCorrect();
       setStandartDogru((p) => p + 1);
+      calismaEPKazan(1);
       if (soru.kartId) testDogruKaydet(soru.kartId);
     } else {
       sfxWrong();
@@ -964,6 +1024,17 @@ export default function TestModul() {
                 );
               })}
             </div>
+
+            {osymSecim && (
+              <NotKutusu
+                dogruMu={osymSecim === soru.dogru}
+                dogru={soru.dogru}
+                aciklama={(() => {
+                  const e = osymEslesenBul(soru.vurgu);
+                  return e ? notYazar(e) : undefined;
+                })()}
+              />
+            )}
           </div>
         </div>
 
@@ -1144,13 +1215,8 @@ export default function TestModul() {
               })}
             </div>
 
-            {standartSecim && soru.aciklama && (
-              <div id="bilgi-notu" className="mt-3 scroll-mb-4 rounded-xl bg-amber-500/10 p-3 ring-1 ring-amber-500/25">
-                <p className="text-[12px] leading-relaxed text-amber-200/95">
-                  <span className="font-bold text-amber-400">Bilgi notu: </span>
-                  {soru.aciklama}
-                </p>
-              </div>
+            {standartSecim && (
+              <NotKutusu dogruMu={standartSecim === soru.dogru} dogru={soru.dogru} aciklama={soru.aciklama} />
             )}
           </div>
         </div>
