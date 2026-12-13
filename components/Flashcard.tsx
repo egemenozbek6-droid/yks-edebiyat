@@ -121,10 +121,6 @@ export default function Flashcard({
     hareket.current = Math.max(hareket.current, Math.abs(fark));
     dxRef.current = fark;
     setDx(fark);
-    // Yatay kaydırmada sayfa scroll'unu engelle (Samsung/Chrome)
-    if (Math.abs(fark) > 6) {
-      e.preventDefault();
-    }
   };
 
   const bitir = (e?: React.PointerEvent) => {
@@ -189,7 +185,10 @@ export default function Flashcard({
             transform: intro ? undefined : `translateX(${dx}px) rotate(${donus}deg)`,
             opacity: ucus ? 0 : 1,
             transitionProperty: surukleniyor || intro ? "none" : "transform, opacity",
-            // none: Samsung yatay swipe'ı tarayıcıya kaptırmasın
+            // none: yatay swipe tarayıcıya kaptırılmasın. Kartın içindeki kaydırılabilir
+            // alanlara (touch-pan-y) ayrıca verildi: touch-action, en yakın scroll
+            // container'da kesildiği için üstteki "none" onlara ulaşmıyordu (Android'de
+            // pointercancel ile swipe iptal oluyordu).
             touchAction: "none",
             WebkitUserSelect: "none",
             userSelect: "none",
@@ -209,7 +208,7 @@ export default function Flashcard({
             >
               <div className="absolute inset-y-0 left-0 w-1.5 bg-primary" aria-hidden="true" />
 
-              <div className="relative flex h-full min-h-0 flex-col overflow-y-auto p-4">
+              <div className="relative flex h-full min-h-0 touch-pan-y flex-col overflow-y-auto p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
                   <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap ring-1 ${rozet.bg} ${rozet.renk}`}>
                     {rozet.etiket}
@@ -256,7 +255,7 @@ export default function Flashcard({
             >
               <div className="absolute inset-y-0 left-0 w-1.5 bg-emerald-500" aria-hidden="true" />
 
-              <div className="relative flex h-full min-h-0 flex-col overflow-y-auto p-4">
+              <div className="relative flex h-full min-h-0 touch-pan-y flex-col overflow-y-auto p-4">
                 <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                   <span className="inline-flex max-w-full items-center rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold leading-tight text-emerald-500 ring-1 ring-emerald-500/25">
                     {item.period}
@@ -279,7 +278,7 @@ export default function Flashcard({
                   </h2>
 
                   {item.info && (
-                    <div className="mt-3 w-full max-h-full overflow-y-auto rounded-2xl border border-border bg-muted/40 p-3 text-left">
+                    <div className="mt-3 w-full max-h-full touch-pan-y overflow-y-auto rounded-2xl border border-border bg-muted/40 p-3 text-left">
                       <p className="text-[10px] font-bold uppercase tracking-wider text-primary mb-1">
                         Eser Özeti & Bilgi
                       </p>

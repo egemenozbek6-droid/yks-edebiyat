@@ -1,4 +1,3 @@
-[README (1).md](https://github.com/user-attachments/files/32711025/README.1.md)
 # EdebiKart
 
 **EZBERLEME, NOKTA ATIŞI YAP!** — YKS/AYT edebiyat yazar–eser ezber ve prova uygulaması.
