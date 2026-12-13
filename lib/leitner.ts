@@ -10,7 +10,7 @@ export type KartHafiza = {
 
 const STORAGE_KEY = "edebikart_leitner_v1";
 
-const KUTU_ARALIKLARI: Record<LeitnerKutusu, number> = {
+export const KUTU_ARALIKLARI: Record<LeitnerKutusu, number> = {
   1: 0,
   2: 3 * 24 * 60 * 60 * 1000,
   3: 7 * 24 * 60 * 60 * 1000,

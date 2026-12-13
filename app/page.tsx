@@ -11,6 +11,7 @@ import {
   ChevronDown,
   Volume2,
   VolumeX,
+  Target,
 } from "lucide-react";
 import Flashcard, { TamamlamaEkrani } from "@/components/Flashcard";
 import TestModul from "@/components/TestModul";
@@ -25,6 +26,9 @@ import kadinYazarlarData from "@/src/data/kadin_yazarlar_test.json";
 import { kartTekrarGerekiyorMu, kartHafizaGetir } from "@/lib/leitner";
 import { useKartSeviyeleri } from "@/lib/useKartSeviyeleri";
 import { sfxMuted, sfxMuteToggle } from "@/lib/sfx";
+import { bugunDesteListesi, useCalisma } from "@/lib/calisma";
+import { oku, yaz } from "@/lib/storage";
+import BugunSeridi from "@/components/BugunSeridi";
 import { App as CapApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 
@@ -33,7 +37,7 @@ const APP_SUBTITLE = "YKS Yazar Eser & Düello";
 
 // 3'lü Mod Yapısı
 type Mod = "kart" | "test" | "duelo";
-type KategoriTuru = AnaDonem | "Tekrar Gerekenler" | "Kadın Yazarlar";
+type KategoriTuru = AnaDonem | "Bugünün Destesi" | "Tekrar Gerekenler" | "Kadın Yazarlar";
 
 const modOeleri: { mod: Mod; etiket: string; ikon: typeof Layers; aktifKlass: string }[] = [
   { mod: "kart", etiket: "Kartlar", ikon: Layers, aktifKlass: "bg-primary text-primary-foreground shadow-sm" },
@@ -50,12 +54,35 @@ function karistir<T>(dizi: T[]): T[] {
   return kopya;
 }
 
+function kategoriListesi(k: KategoriTuru): LiteratureItem[] {
+  if (k === "Kadın Yazarlar") return kadinYazarlarData as unknown as LiteratureItem[];
+  if (k === "Bugünün Destesi") {
+    const d = bugunDesteListesi();
+    return d.length > 0 ? d : anaDonemFiltrele("Tüm Dönemler");
+  }
+  if (k === "Tekrar Gerekenler") {
+    const tumu = anaDonemFiltrele("Tüm Dönemler");
+    const tekrarlar = tumu.filter((item) => {
+      const hafiza = kartHafizaGetir(String(item.id));
+      return hafiza.kutu === 1 || kartTekrarGerekiyorMu(String(item.id));
+    });
+    return tekrarlar.length > 0 ? tekrarlar : tumu;
+  }
+  return anaDonemFiltrele(k as AnaDonem);
+}
+
 export default function Page() {
   const [mod, setMod] = useState<Mod>("kart");
   const [infoAcik, setInfoAcik] = useState(false);
   const [ruhHali, setRuhHali] = useState<RuhHali | null>(null);
   const [profilAcik, setProfilAcik] = useState(false);
   const [sfxSesli, setSfxSesli] = useState(!sfxMuted());
+  const [tahminModu, setTahminModu] = useState(true);
+  const calisma = useCalisma();
+
+  useEffect(() => {
+    setTahminModu(oku<boolean>("tahmin-modu", true));
+  }, []);
 
   // Navigation guard
   const [dueloAktif, setDueloAktif] = useState(false);
@@ -215,20 +242,9 @@ export default function Page() {
 
   const [seciliKategori, setSeciliKategori] = useState<KategoriTuru>("Tüm Dönemler");
 
-  const kartVerisi = useMemo(() => {
-    if (seciliKategori === "Kadın Yazarlar") {
-      return kadinYazarlarData as unknown as LiteratureItem[];
-    }
-    if (seciliKategori === "Tekrar Gerekenler") {
-      const tumu = anaDonemFiltrele("Tüm Dönemler");
-      const tekrarlar = tumu.filter((item) => {
-        const hafiza = kartHafizaGetir(String(item.id));
-        return hafiza.kutu === 1 || kartTekrarGerekiyorMu(String(item.id));
-      });
-      return tekrarlar.length > 0 ? tekrarlar : tumu;
-    }
-    return anaDonemFiltrele(seciliKategori as AnaDonem);
-  }, [seciliKategori]);
+  const [listeSurumu, setListeSurumu] = useState(0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const kartVerisi = useMemo(() => kategoriListesi(seciliKategori), [seciliKategori, listeSurumu]);
 
   const [deste, setDeste] = useState<number[]>(() => karistir(kartVerisi.map((_, i) => i)));
   const [ogrenilenler, setOgrenilenler] = useState<Set<number>>(new Set());
@@ -237,20 +253,9 @@ export default function Page() {
   const bitti = deste.length === 0;
 
   const kategoriSec = useCallback((yeniKategori: KategoriTuru) => {
+    const liste = kategoriListesi(yeniKategori);
     setSeciliKategori(yeniKategori);
-    let liste: LiteratureItem[] = [];
-    if (yeniKategori === "Kadın Yazarlar") {
-      liste = kadinYazarlarData as unknown as LiteratureItem[];
-    } else if (yeniKategori === "Tekrar Gerekenler") {
-      const tumu = anaDonemFiltrele("Tüm Dönemler");
-      const tekrarlar = tumu.filter((item) => {
-        const hafiza = kartHafizaGetir(String(item.id));
-        return hafiza.kutu === 1 || kartTekrarGerekiyorMu(String(item.id));
-      });
-      liste = tekrarlar.length > 0 ? tekrarlar : tumu;
-    } else {
-      liste = anaDonemFiltrele(yeniKategori as AnaDonem);
-    }
+    setListeSurumu((v) => v + 1);
     setDeste(karistir(liste.map((_, i) => i)));
     setOgrenilenler(new Set());
   }, []);
@@ -322,7 +327,7 @@ export default function Page() {
             </div>
             <div className="leading-tight">
               <h1 className="font-serif font-bold text-base tracking-tight">{APP_NAME}</h1>
-              <p className="text-[10px] text-muted-foreground">{APP_SUBTITLE}</p>
+              <p className="text-xs text-muted-foreground">{APP_SUBTITLE}</p>
             </div>
           </div>
 
@@ -333,6 +338,20 @@ export default function Page() {
               aria-label={sfxSesli ? "Sesi kapat" : "Sesi aç"}
             >
               {sfxSesli ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            </button>
+            <button
+              onClick={() => {
+                const yeni = !tahminModu;
+                setTahminModu(yeni);
+                yaz("tahmin-modu", yeni);
+              }}
+              className={`w-8 h-8 rounded-full glass-card shadow-sm flex items-center justify-center transition shrink-0 ring-1 ${
+                tahminModu ? "text-primary ring-primary/50" : "text-muted-foreground ring-border"
+              }`}
+              aria-label={tahminModu ? "Tahmin modunu kapat" : "Tahmin modunu aç"}
+              aria-pressed={tahminModu}
+            >
+              <Target className="w-4 h-4" />
             </button>
             <button
               onClick={() => setInfoAcik(true)}
@@ -374,7 +393,7 @@ export default function Page() {
             <span className="text-base leading-none" aria-hidden="true">
               {ruhHali.emoji || "💬"}
             </span>
-            <p className="min-w-0 flex-1 text-[11px] font-medium leading-snug text-accent-foreground line-clamp-2">
+            <p className="min-w-0 flex-1 text-xs font-medium leading-snug text-accent-foreground line-clamp-2">
               {ruhHali.mesaj}
             </p>
             <button
@@ -387,15 +406,19 @@ export default function Page() {
           </div>
         )}
 
+        {mod === "kart" && (
+          <BugunSeridi durum={calisma} onDeste={() => kategoriSec("Bugünün Destesi")} />
+        )}
+
         {/* Kart Modu Kontrol Barı */}
         {mod === "kart" && (
           <div className="mb-3 shrink-0 flex items-center justify-between gap-2.5 rounded-2xl bg-card border border-border/80 p-2 shadow-sm">
             <div className="group relative flex-1 min-w-0">
               <div className="flex items-center gap-2 rounded-xl bg-muted/60 border border-border px-3 py-2 transition-all duration-200 group-hover:border-primary/50 group-hover:bg-muted/90 group-active:scale-[0.99] ring-1 ring-transparent group-hover:ring-primary/20">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary text-[11px]">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary text-xs">
                   📚
                 </span>
-                <span className="flex-1 truncate text-xs font-bold text-foreground">
+                <span className="flex-1 truncate text-sm font-bold text-foreground">
                   {seciliKategori}
                 </span>
                 <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-background/80 border border-border/60 text-muted-foreground transition group-hover:text-primary group-hover:border-primary/40">
@@ -409,6 +432,7 @@ export default function Page() {
                 className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
               >
                 <optgroup label="Akıllı Tekrar & Özel Deste">
+                  <option value="Bugünün Destesi">📅 Bugünün Destesi</option>
                   <option value="Tekrar Gerekenler">🔥 Tekrar Etmen Gerekenler</option>
                   <option value="Kadın Yazarlar">🌸 Kadın Yazarlar Özel Deste</option>
                 </optgroup>
@@ -424,7 +448,7 @@ export default function Page() {
 
             <div className="shrink-0 flex items-center gap-2 rounded-xl bg-muted/40 border border-border/60 px-3 py-1.5">
               <div className="flex flex-col text-right">
-                <span className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">İlerleme</span>
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">İlerleme</span>
                 <span className="text-xs font-extrabold text-primary tabular-nums">
                   {ogrenilenler.size} / {kartVerisi.length}
                 </span>
@@ -450,6 +474,7 @@ export default function Page() {
               onOgrenildi={onOgrenildi}
               onTekrar={onTekrar}
               introAktif={introAktif}
+              tahminModu={tahminModu}
             />
           ) : null
         ) : mod === "test" ? (
@@ -532,7 +557,7 @@ export default function Page() {
                 <h2 className="font-serif font-bold text-lg text-card-foreground">
                   Edebikart Nasıl Kullanılır?
                 </h2>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   YKS/AYT edebiyat yazar-eser ezber & düello uygulaması
                 </p>
               </div>
@@ -552,8 +577,8 @@ export default function Page() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-card-foreground">Kartlar</p>
-                  <p className="text-[11px] leading-relaxed text-muted-foreground">
-                    Dönem seç, kartları sağa/sola kaydırarak ezberle. Leitner akıllı tekrar sistemiyle öğren.
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    Dönem seç, kartları sağa/sola kaydırarak ezberle. 🎯 ile tahmin modunu aç/kapat; "Bugünün Destesi" tekrarı gelen kartları öne alır. Leitner akıllı tekrar sistemiyle öğren.
                   </p>
                 </div>
               </div>
@@ -564,7 +589,7 @@ export default function Page() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-card-foreground">Test & ÖSYM Sever</p>
-                  <p className="text-[11px] leading-relaxed text-muted-foreground">
+                  <p className="text-xs leading-relaxed text-muted-foreground">
                     Dönem testleri, kadın yazarlar seçkisi ve 20 soruluk ÖSYM banko sınav provasıyla kendini sına.
                   </p>
                 </div>
@@ -576,7 +601,7 @@ export default function Page() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-card-foreground">Düello & Rank</p>
-                  <p className="text-[11px] leading-relaxed text-muted-foreground">
+                  <p className="text-xs leading-relaxed text-muted-foreground">
                     Canlı rakiplerle yarış, EP kazan ve Günlük Görevleri tamamlayarak lig atla!
                   </p>
                 </div>

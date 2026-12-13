@@ -11,7 +11,7 @@ import {
   Undo2,
   ArrowLeftRight,
 } from "lucide-react";
-import type { LiteratureItem } from "@/src/data";
+import { gecerliYazarlar, anaDonemBul, type LiteratureItem } from "@/src/data";
 import {
   kartHafizaGetir,
   kartOgrenildiKaydet,
@@ -19,13 +19,16 @@ import {
   kutuRozetBilgisi,
   type KartHafiza,
 } from "@/lib/leitner";
-import { sfxFlip, sfxSwipeLeft, sfxSwipeRight } from "@/lib/sfx";
+import { sfxCorrect, sfxFlip, sfxSwipeLeft, sfxSwipeRight, sfxWrong } from "@/lib/sfx";
+import { HAPTIK, titret } from "@/lib/haptik";
+import { kartCalisildi } from "@/lib/calisma";
 
 type Props = {
   item: LiteratureItem;
   total: number;
   ogrenilenSayi: number;
   introAktif: boolean;
+  tahminModu: boolean;
   onPrev: () => void;
   onNext: () => void;
   onOgrenildi: () => void;
@@ -39,6 +42,7 @@ export default function Flashcard({
   total,
   ogrenilenSayi,
   introAktif,
+  tahminModu,
   onPrev,
   onNext,
   onOgrenildi,
@@ -53,6 +57,8 @@ export default function Flashcard({
     sonTekrar: 0,
     tekrarSayisi: 0,
   });
+  const [secenekler, setSecenekler] = useState<string[]>([]);
+  const [secilen, setSecilen] = useState<string | null>(null);
   const hareket = useRef(0);
   const baslangic = useRef(0);
   const dxRef = useRef(0);
@@ -69,7 +75,18 @@ export default function Flashcard({
     setUcus(null);
     tamamlandiRef.current = false;
     setHafiza(kartHafizaGetir(String(item.id)));
-  }, [item.id]);
+    setSecilen(null);
+
+    // Tahmin şıkları: doğru yazar + aynı dönemden (yetmezse herhangi) 3 farklı yazar
+    const tumu = gecerliYazarlar().filter((x) => x.author !== item.author);
+    const ana = anaDonemBul(item.period);
+    const benzersiz = (liste: typeof tumu) => Array.from(new Set(liste.map((x) => x.author)));
+    const karistir = <T,>(d: T[]) => [...d].sort(() => Math.random() - 0.5);
+    const ayni = karistir(benzersiz(tumu.filter((x) => anaDonemBul(x.period) === ana)));
+    const diger = karistir(benzersiz(tumu)).filter((a) => !ayni.includes(a));
+    const yanlislar = [...ayni, ...diger].slice(0, 3);
+    setSecenekler(karistir([item.author, ...yanlislar]));
+  }, [item.id, item.author, item.period]);
 
   const tamamla = useCallback(
     (yon: "sag" | "sol") => {
@@ -78,6 +95,9 @@ export default function Flashcard({
       setUcus(yon);
       setSurukleniyor(false);
       setDx(yon === "sag" ? 520 : -520);
+
+      kartCalisildi();
+      titret(yon === "sag" ? HAPTIK.kaptim : HAPTIK.tekrar);
 
       if (yon === "sag") {
         sfxSwipeRight();
@@ -141,6 +161,18 @@ export default function Flashcard({
     sfxFlip();
     setCevrildi((v) => !v);
   };
+
+  const tahminEt = (yazar: string) => {
+    if (secilen || ucus || intro) return;
+    setSecilen(yazar);
+    const dogru = yazar === item.author;
+    titret(dogru ? HAPTIK.dogru : HAPTIK.yanlis);
+    if (dogru) sfxCorrect();
+    else sfxWrong();
+    window.setTimeout(() => setCevrildi(true), 450);
+  };
+
+  const tahminAcik = tahminModu && !secilen && !cevrildi && secenekler.length > 1;
 
   const tikla = () => {
     if (hareket.current > 8 || ucus || intro) return;
@@ -215,7 +247,7 @@ export default function Flashcard({
                   </span>
 
                   {osymFreq && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-osym/15 px-2.5 py-1 text-[11px] font-bold text-osym ring-1 ring-osym/30 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-osym/15 px-2.5 py-1 text-xs font-bold text-osym ring-1 ring-osym/30 whitespace-nowrap">
                       <Flame className="h-3.5 w-3.5" strokeWidth={2.5} />
                       {osymFreq}
                     </span>
@@ -230,13 +262,13 @@ export default function Flashcard({
                   >
                     {item.work}
                   </h2>
-                  <span className="mt-3 rounded-full bg-muted/60 px-3 py-1 text-xs font-semibold text-muted-foreground ring-1 ring-border">
+                  <span className="mt-3 rounded-full bg-muted/60 px-3 py-1 text-sm font-semibold text-muted-foreground ring-1 ring-border">
                     {item.genre}
                   </span>
                 </div>
 
                 {/* Alt Çevirme İpucu */}
-                <div className="flex shrink-0 items-center justify-center text-center text-xs text-muted-foreground/70 font-medium pb-0.5">
+                <div className="flex shrink-0 items-center justify-center text-center text-sm text-muted-foreground/70 font-medium pb-0.5">
                   <span className="inline-flex items-center gap-1.5">
                     <ArrowLeftRight className="h-3.5 w-3.5" /> Yazarı görmek için dokun
                   </span>
@@ -257,17 +289,17 @@ export default function Flashcard({
 
               <div className="relative flex h-full min-h-0 touch-pan-y flex-col overflow-y-auto p-4">
                 <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                  <span className="inline-flex max-w-full items-center rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold leading-tight text-emerald-500 ring-1 ring-emerald-500/25">
+                  <span className="inline-flex max-w-full items-center rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-bold leading-tight text-emerald-500 ring-1 ring-emerald-500/25">
                     {item.period}
                   </span>
-                  <span className="inline-flex max-w-full items-center rounded-full bg-muted/70 px-2.5 py-1 text-[11px] font-semibold leading-tight text-muted-foreground ring-1 ring-border">
+                  <span className="inline-flex max-w-full items-center rounded-full bg-muted/70 px-2.5 py-1 text-xs font-semibold leading-tight text-muted-foreground ring-1 ring-border">
                     {item.genre}
                   </span>
                 </div>
 
                 {/* Orta: Yazar + özet — ortalanır, uzun metinde kayar */}
                 <div className="flex min-h-0 flex-1 flex-col items-center justify-center text-center px-2 py-3">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">
                     Yazar
                   </p>
                   <h2
@@ -279,10 +311,10 @@ export default function Flashcard({
 
                   {item.info && (
                     <div className="mt-3 w-full max-h-full touch-pan-y overflow-y-auto rounded-2xl border border-border bg-muted/40 p-3 text-left">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-primary mb-1">
+                      <p className="text-xs font-bold uppercase tracking-wider text-primary mb-1">
                         Eser Özeti & Bilgi
                       </p>
-                      <p className="text-xs leading-relaxed text-pretty text-muted-foreground">
+                      <p className="text-sm leading-relaxed text-pretty text-muted-foreground">
                         {item.info}
                       </p>
                     </div>
@@ -290,7 +322,7 @@ export default function Flashcard({
                 </div>
 
                 {/* Alt Çevirme İpucu */}
-                <div className="flex shrink-0 items-center justify-center text-center text-xs text-muted-foreground/70 font-medium pb-0.5">
+                <div className="flex shrink-0 items-center justify-center text-center text-sm text-muted-foreground/70 font-medium pb-0.5">
                   <span className="inline-flex items-center gap-1.5">
                     <ArrowLeftRight className="h-3.5 w-3.5" /> Eseri görmek için dokun
                   </span>
@@ -317,21 +349,51 @@ export default function Flashcard({
         </div>
       </div>
 
-      {/* Alt Aksiyon Butonları */}
-      <div className="mt-3 grid grid-cols-2 gap-2 shrink-0">
-        <button
-          onClick={() => tamamla("sol")}
-          className="flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-border bg-card px-2 py-2.5 text-xs font-bold text-muted-foreground shadow-sm transition hover:bg-muted/70 hover:text-foreground active:scale-[0.98]"
-        >
-          <RotateCcw className="h-3.5 w-3.5 shrink-0 text-destructive" /> Tekrar Et
-        </button>
-        <button
-          onClick={() => tamamla("sag")}
-          className="flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-primary px-2 py-2.5 text-xs font-bold text-primary-foreground shadow-md transition hover:brightness-110 active:scale-[0.98]"
-        >
-          <Check className="h-3.5 w-3.5 shrink-0" /> Kaptım
-        </button>
-      </div>
+      {/* Tahmin şıkları (isteğe bağlı) ya da Alt Aksiyon Butonları */}
+      {tahminAcik ? (
+        <div className="mt-3 shrink-0">
+          <p className="mb-1.5 text-center text-xs font-semibold text-muted-foreground">
+            Yazar kim? Tahmin et ya da kartı çevir
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {secenekler.map((yazar) => (
+              <button
+                key={yazar}
+                onClick={() => tahminEt(yazar)}
+                className="min-h-11 rounded-2xl border border-border bg-card px-2 py-2 text-sm font-bold leading-tight text-card-foreground shadow-sm transition hover:bg-muted/70 active:scale-[0.98]"
+              >
+                {yazar}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="mt-3 shrink-0">
+          {secilen && (
+            <p
+              className={`mb-1.5 text-center text-sm font-bold ${
+                secilen === item.author ? "text-emerald-500" : "text-destructive"
+              }`}
+            >
+              {secilen === item.author ? "✅ Doğru tahmin!" : `❌ Cevap: ${item.author}`}
+            </p>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={() => tamamla("sol")}
+              className="flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-border bg-card px-2 py-3 text-sm font-bold text-muted-foreground shadow-sm transition hover:bg-muted/70 hover:text-foreground active:scale-[0.98]"
+            >
+              <RotateCcw className="h-4 w-4 shrink-0 text-destructive" /> Tekrar Et
+            </button>
+            <button
+              onClick={() => tamamla("sag")}
+              className="flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-primary px-2 py-3 text-sm font-bold text-primary-foreground shadow-md transition hover:brightness-110 active:scale-[0.98]"
+            >
+              <Check className="h-4 w-4 shrink-0" /> Kaptım
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Alt Gezinme Okları */}
       <div className="mt-2.5 flex items-center justify-between shrink-0 px-1">
@@ -344,7 +406,7 @@ export default function Flashcard({
         </button>
         <button
           onClick={() => { if (!ucus && !intro) cevir(); }}
-          className="rounded-xl px-3 py-1.5 text-xs font-bold text-primary transition hover:bg-primary/10"
+          className="rounded-xl px-3 py-1.5 text-sm font-bold text-primary transition hover:bg-primary/10"
         >
           {cevrildi ? "Ön Yüzü Gör" : "Arka Yüzü Gör"}
         </button>
