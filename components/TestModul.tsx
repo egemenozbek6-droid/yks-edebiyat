@@ -27,6 +27,7 @@ import {
 } from "@/src/data";
 import { macOlayiKaydet } from "@/lib/gunlukGorevler";
 import { calismaEPKazan } from "@/lib/ep";
+import { calisildi } from "@/lib/rozetler";
 import kadinYazarlarTest from "@/src/data/kadin_yazarlar_test.json";
 import eserKahramanData from "@/src/data/eser_kahraman_test.json";
 import batiAkimlarData from "@/src/data/bati_akimlar_test.json";
@@ -523,6 +524,15 @@ export default function TestModul() {
     el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [standartSecim]);
 
+  useEffect(() => {
+    if (!osymSecim) return;
+    // Not kutusu render olduktan sonra kaydır
+    const t = window.setTimeout(() => {
+      document.getElementById("bilgi-notu")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }, 50);
+    return () => window.clearTimeout(t);
+  }, [osymSecim]);
+
   const [standartDogru, setStandartDogru] = useState(0);
   const [standartYanlis, setStandartYanlis] = useState(0);
   const [standartBitti, setStandartBitti] = useState(false);
@@ -588,6 +598,7 @@ export default function TestModul() {
       });
       setOsymBitti(true);
       macOlayiKaydet({ testBitti: true });
+      calisildi("test", { osym: osymDogruSayi, mukemmel: osymDogruSayi >= osymSorular.length });
       return;
     }
     setOsymAktif((a) => a + 1);
@@ -869,6 +880,7 @@ export default function TestModul() {
     } else {
       setStandartBitti(true);
       macOlayiKaydet({ testBitti: true });
+      calisildi("test", { mukemmel: standartDogru === standartSorular.length });
     }
   };
 

@@ -23,6 +23,7 @@ import { sfxFlip, sfxSwipeLeft, sfxSwipeRight } from "@/lib/sfx";
 import { HAPTIK, titret } from "@/lib/haptik";
 import { macOlayiKaydet } from "@/lib/gunlukGorevler";
 import { calismaEPKazan } from "@/lib/ep";
+import { calisildi } from "@/lib/rozetler";
 
 type Props = {
   item: LiteratureItem;
@@ -88,10 +89,12 @@ export default function Flashcard({
         sfxSwipeRight();
         macOlayiKaydet({ kartOgrenildi: true });
         calismaEPKazan(1);
+        calisildi("kaptim");
         const yeni = kartOgrenildiKaydet(String(item.id));
         setHafiza(yeni);
       } else {
         sfxSwipeLeft();
+        calisildi("tekrar");
         const yeni = kartTekrarKaydet(String(item.id));
         setHafiza(yeni);
       }

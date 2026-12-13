@@ -12,6 +12,7 @@ import {
   Volume2,
   VolumeX,
   Gift,
+  Medal,
 } from "lucide-react";
 import Flashcard, { TamamlamaEkrani } from "@/components/Flashcard";
 import TestModul from "@/components/TestModul";
@@ -19,6 +20,8 @@ import RuhHaliModal, { type RuhHali } from "@/components/RuhHaliModal";
 import DueloModulu from "@/components/DueloModulu";
 import ProfilModal from "@/components/ProfilModal";
 import BugunModal, { useBekleyenGorev } from "@/components/BugunModal";
+import GelisimModal from "@/components/GelisimModal";
+import { rozetKontrol } from "@/lib/rozetler";
 import LigAtlamaModal, { type LigAtlama } from "@/components/LigAtlamaModal";
 import SplashEkran from "@/components/SplashEkran";
 import { ensureAnonymousAuth } from "@/lib/firebase";
@@ -59,8 +62,31 @@ export default function Page() {
   const [ruhHali, setRuhHali] = useState<RuhHali | null>(null);
   const [profilAcik, setProfilAcik] = useState(false);
   const [bugunAcik, setBugunAcik] = useState(false);
+  const [gelisimAcik, setGelisimAcik] = useState(false);
+  const [rozetToast, setRozetToast] = useState<string | null>(null);
   const [ligAtlama, setLigAtlama] = useState<LigAtlama | null>(null);
   const bekleyenGorev = useBekleyenGorev();
+
+  // Yeni rozet bildirimi + EP kaynaklı rozetler için kontrol
+  useEffect(() => {
+    let t: number | undefined;
+    const dinle = (e: Event) => {
+      const liste = (e as CustomEvent<{ rozetler: string[] }>).detail?.rozetler ?? [];
+      if (!liste.length) return;
+      setRozetToast(liste.join(", "));
+      if (t) window.clearTimeout(t);
+      t = window.setTimeout(() => setRozetToast(null), 3500);
+    };
+    const kontrol = () => rozetKontrol();
+    window.addEventListener("rozetKazanildi", dinle);
+    window.addEventListener("profileUpdated", kontrol);
+    kontrol();
+    return () => {
+      window.removeEventListener("rozetKazanildi", dinle);
+      window.removeEventListener("profileUpdated", kontrol);
+      if (t) window.clearTimeout(t);
+    };
+  }, []);
 
   // Lig atlandığında (EP kaynağı: düello, görev, kart/test) konfetili ekran
   useEffect(() => {
@@ -176,6 +202,10 @@ export default function Page() {
         setLigAtlama(null);
         return;
       }
+      if (gelisimAcik) {
+        setGelisimAcik(false);
+        return;
+      }
       if (bugunAcik) {
         setBugunAcik(false);
         return;
@@ -224,7 +254,7 @@ export default function Page() {
       sub.then((s) => s.remove());
       if (cikisToastTimer.current) window.clearTimeout(cikisToastTimer.current);
     };
-  }, [infoAcik, profilAcik, bugunAcik, ligAtlama, cikisOnayAcik, dueloAktif, mod, cikisOnayGerekir, cikisReddet]);
+  }, [infoAcik, profilAcik, bugunAcik, gelisimAcik, ligAtlama, cikisOnayAcik, dueloAktif, mod, cikisOnayGerekir, cikisReddet]);
 
   const modDegistir = useCallback(
     (yeniMod: Mod) => {
@@ -363,6 +393,13 @@ export default function Page() {
               aria-label={sfxSesli ? "Sesi kapat" : "Sesi aç"}
             >
               {sfxSesli ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            </button>
+            <button
+              onClick={() => setGelisimAcik(true)}
+              className="w-8 h-8 rounded-full glass-card shadow-sm flex items-center justify-center text-muted-foreground hover:text-primary transition shrink-0 ring-1 ring-border"
+              aria-label="Rozetler ve dönem ustalığı"
+            >
+              <Medal className="w-4 h-4" />
             </button>
             <button
               onClick={() => setBugunAcik(true)}
@@ -525,6 +562,16 @@ export default function Page() {
             modDegistir(hedef);
           }}
         />
+      )}
+
+      {gelisimAcik && <GelisimModal onKapat={() => setGelisimAcik(false)} />}
+
+      {rozetToast && (
+        <div className="pointer-events-none fixed inset-x-0 top-16 z-[110] flex justify-center px-4">
+          <div className="animate-pop rounded-2xl bg-amber-500 px-4 py-2 text-sm font-bold text-white shadow-lg">
+            🏅 Yeni rozet: {rozetToast}
+          </div>
+        </div>
       )}
 
       {ligAtlama && <LigAtlamaModal veri={ligAtlama} onKapat={() => setLigAtlama(null)} />}

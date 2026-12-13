@@ -14,6 +14,7 @@ import {
 import { CALISMA_EP_LIMIT, bugunCalismaEP, epVer } from "@/lib/ep";
 import { sfxVictory } from "@/lib/sfx";
 import { HAPTIK, titret } from "@/lib/haptik";
+import { calisildi } from "@/lib/rozetler";
 
 type HedefMod = "kart" | "test" | "duelo";
 
@@ -91,6 +92,7 @@ export default function BugunModal({
     const { odul } = bonusOdulAl();
     if (odul > 0) {
       epVer(odul);
+      calisildi("sandik");
       sfxVictory();
       titret(HAPTIK.kaptim);
     }
